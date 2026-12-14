@@ -90,8 +90,8 @@ local HEARTH_MIN_TRIP = 180  -- seconds the way without it must take: 3 minutes
 Nav.HEARTH_SECONDS, Nav.HEARTH_MARGIN, Nav.HEARTH_MIN_TRIP = HEARTH_SECONDS, HEARTH_MARGIN, HEARTH_MIN_TRIP -- the Engine's hearth goal weighs it the same way
 -- Bind-point returns whose full cooldown is known to be shorter than the stone's
 -- (Astral Recall) are worth spending for one minute saved, including wait and cast.
-local BIND_MARGIN, BIND_MIN_TRIP = 60, 60
-local function shortBind(p, length)
+Travel.BIND_MARGIN, Travel.BIND_MIN_TRIP = 60, 60
+function Travel.ShortBind(p, length)
 	return length and length > 0 and p.hearthLength and length < p.hearthLength
 end
 -- A class teleport (each of a Mage's city teleports spends a Rune of
@@ -1141,9 +1141,9 @@ local function planBody(p, S)
 					bindV[v] = e
 					if p.hearthLength and e.length then
 						tie[innV or 0], tie[v] = p.hearthLength / 3600, e.length / 3600
-						-- Win a tie with walking at exactly BIND_MARGIN saved. PlanRoute checks
+						-- Win a tie with walking at exactly Travel.BIND_MARGIN saved. PlanRoute checks
 						-- the real seconds, so this preference never admits a saving below it.
-						if shortBind(p, e.length) then tie[v] = -0.5 end
+						if Travel.ShortBind(p, e.length) then tie[v] = -0.5 end
 					else
 						tie[v] = 0.5
 					end
@@ -1968,7 +1968,7 @@ local function planBody(p, S)
 				end
 				for v, e in pairs(bindV) do
 					local s = (e.ready or 0) + (e.cast or 10) + HEARTH_SECONDS - 10
-					local bindMargin = p.hearthHeld and 0 or (shortBind(p, e.length) and BIND_MARGIN or HEARTH_MARGIN)
+					local bindMargin = p.hearthHeld and 0 or (Travel.ShortBind(p, e.length) and Travel.BIND_MARGIN or HEARTH_MARGIN)
 					relax(v, du + s + bindMargin + tie[v], tu + s, HEARTH)
 				end
 				-- Weighed by TELEPORT_MARGIN, as the Hearthstone by HEARTH_MARGIN; none on the search without them (fifth).
@@ -3955,7 +3955,7 @@ end
 -- The search weighs the Hearthstone by HEARTH_MARGIN; a route it chose is
 -- held against the way without it, in seconds: kept only while that takes at
 -- least HEARTH_MIN_TRIP and the hearth saves at least HEARTH_MARGIN (the
--- lower BIND_MIN_TRIP and BIND_MARGIN for a known shorter bind return), its
+-- lower Travel.BIND_MIN_TRIP and Travel.BIND_MARGIN for a known shorter bind return), its
 -- label then saying how much ("Hearth to Sentinel Hill: saves 6 min"). Once
 -- the live route hearths (p.hearthHeld), the margin goes: the hearth stays
 -- while it saves any time, so a saving near the margin does not flip the
@@ -4001,9 +4001,9 @@ function Nav.PlanRoute(p)
 		local other = planRoute(q)
 		local trip = other and (other[1] and other[1].seconds + other[1].rest or 0)
 		local saved = trip and trip - (first.seconds + first.rest)
-		local shorter = first.bind and shortBind(p, first.length)
-		local minTrip = shorter and BIND_MIN_TRIP or HEARTH_MIN_TRIP
-		local margin = p.hearthHeld and 0 or (shorter and BIND_MARGIN or HEARTH_MARGIN)
+		local shorter = first.bind and Travel.ShortBind(p, first.length)
+		local minTrip = shorter and Travel.BIND_MIN_TRIP or HEARTH_MIN_TRIP
+		local margin = p.hearthHeld and 0 or (shorter and Travel.BIND_MARGIN or HEARTH_MARGIN)
 		if trip and (trip < minTrip or saved < margin) then
 			legs = other
 		elseif saved then
